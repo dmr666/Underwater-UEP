@@ -22,11 +22,12 @@ detection benchmark, using **from-scratch YOLOv8n** training, a pinned optimizer
   −1.5 to +4.8); no equivalence is claimed. On DUO the adaptive gate saturates for **92%** of training
   images, and a classic fixed-strength gray-world baseline is indistinguishable (**0.807 ± 0.010**;
   paired p = 0.90), so adaptivity is not supported as a source of gain on DUO.
-- The benefit is **conditional on train/test consistency**, which is the paper's central result:
-  applying UEP **only at test time** drops mAP50 to **0.510 (−29.6 points)**, and training under UEP while
-  testing on raw images drops it to **0.641 (−16.5 points)**. Balanced mixed raw/WB+sat training keeps
-  raw accuracy (0.806, p = 0.95) but still trails consistent UEP training by **0.9 points** on the
-  enhanced test (p = 0.040).
+- **Large losses occur when the test-time processing is absent from training** (the paper's central
+  result): applying UEP **only at test time** drops mAP50 to **0.510 (−29.6 points)**, and training under
+  UEP while testing on raw images drops it to **0.641 (−16.5 points)**. Balanced mixed raw/WB+sat
+  training keeps raw accuracy (0.806, p = 0.95) and comes within **0.9 points** of consistent UEP
+  training on the enhanced test (p = 0.040), so identical preprocessing is helpful but not strictly
+  required.
 - A **309-parameter** channel–spatial attention module (LCA; not "parameter-matched" — UEP has zero
   trainable parameters) gains **+0.5 mAP50** on UEP inputs (paired p = 0.053) and **+0.4** on raw inputs
   (paired p = 0.51): marginal and non-significant in both cases.
@@ -243,7 +244,7 @@ half-strength-trained on raw test: 0.787 ± 0.006 / 0.583 ± 0.006 (`results_rev
 
 **Paired statistics.** `scripts/stats_paired.py` → `results_rev2/stats_summary.json`: two-sided paired t-tests
 over seed-matched runs (df=2) with 95% CIs. Key: B1−B0 mAP50 +0.06 pts (CI −1.03..+1.15, p=0.84),
-holothurian +1.67 pts (CI −1.48..+4.82, p=0.15), B2−B1 +0.50 pts (p=0.053; per-class Holm p_adj 0.096/0.069, none survive).
+holothurian +1.67 pts (CI −1.48..+4.82, p=0.15), B2−B1 +0.50 pts (p=0.053; per-class Holm p_adj 0.096/0.104, none survive).
 
 **End-to-end timing (unified hardware).** `scripts/rev2/rev2_extra.py timing` → `results_rev2/extra_results/timing_e2e.json`
 on native-resolution DUO test images, Xeon Gold 6430 (1 thread) + RTX 4090, FP16, batch 1, median of 100:
