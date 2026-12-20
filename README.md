@@ -16,15 +16,24 @@ Zero-parameter, deterministic image enhancement is routinely bolted onto an alre
 inference time. This repository supports a controlled test of that practice on the **DUO** underwater
 detection benchmark, using **from-scratch YOLOv8n** training, a pinned optimizer and **three seeds**:
 
-- **UEP** (a zero-trainable-parameter stage driven by per-image colour-cast and saturation statistics)
-  preserves overall mAP50 (**0.806 vs. 0.806**) and lifts the low-saturation *holothurian* class by
-  **+1.7 AP50 points** at zero parameters and ≈ 40 ms/image for the complete operator on a single CPU thread (see the latency note below; the white-balance stage alone costs 27.8 ms).
+- **UEP** (zero-trainable-parameter, driven by per-image colour-cast and saturation statistics) leaves
+  overall mAP50 statistically unchanged (**0.806 vs. 0.806**; paired 95% CI −1.0 to +1.2 points, p = 0.84)
+  and its nominal **+1.7 AP50** *holothurian* increase is **not significant** (paired p = 0.15, 95% CI
+  −1.5 to +4.8); no equivalence is claimed. On DUO the adaptive gate saturates for **92%** of training
+  images, and a classic fixed-strength gray-world baseline is indistinguishable (**0.807 ± 0.010**;
+  paired p = 0.90), so adaptivity is not supported as a source of gain on DUO.
 - The benefit is **conditional on train/test consistency**, which is the paper's central result:
   applying UEP **only at test time** drops mAP50 to **0.510 (−29.6 points)**, and training under UEP while
-  testing on raw images drops it to **0.641 (−16.5 points)**.
-- A **309-parameter** channel–spatial attention module inserted into the neck (parameter-matched control)
-  gains only **+0.5 mAP50** (p = 0.02), i.e. input-space enhancement is the more parameter-efficient path
-  for this task.
+  testing on raw images drops it to **0.641 (−16.5 points)**. Balanced mixed raw/WB+sat training keeps
+  raw accuracy (0.806, p = 0.95) but still trails consistent UEP training by **0.9 points** on the
+  enhanced test (p = 0.040).
+- A **309-parameter** channel–spatial attention module (LCA; not "parameter-matched" — UEP has zero
+  trainable parameters) gains **+0.5 mAP50** on UEP inputs (paired p = 0.053) and **+0.4** on raw inputs
+  (paired p = 0.51): marginal and non-significant in both cases.
+- **Latency (measured end to end, native resolution, Xeon Gold 6430 single thread + RTX 4090):**
+  raw 150.9 FPS; white-balance-only 6.6 FPS; full UEP **5.6 FPS** (178.8 ms; CPU preprocessing ≈96%).
+  The earlier 22 FPS number was a component-level projection on pre-resized 640×640 frames and is
+  superseded by the measured values (see `results_rev2/extra_results/timing_e2e.json`).
 
 ## Repository layout
 
@@ -33,6 +42,11 @@ train_underwater.py          training entry point (ultralytics 8.3.123, pinned)
 run_all.sh, autodl_setup.sh  batch reproduction scripts used on the training host
 configs/yolov8n_attn.yaml    YOLOv8n + 3 x LCA (channel-spatial attention) in the neck
 ultralytics_patch/attention.py  custom-module registration patch for the attention block
+manifests/                   DUO and RUOD dataset manifests (train/test image lists, per-image boxes)
+results_rev2/                revision (2026-12-20) results: fixed gray-world, raw+LCA, mixed, stats, timing,
+                             RUOD cross re-evaluation, corrected missing cells
+runs_rev2/                   configs + results.csv (+ mixed best.pt) for the new three-seed experiments
+submission_revision_20261220/  revised manuscript (10-page SIVP LaTeX+PDF), Supplementary Material, response
 docs/                        design notes (Chinese)
 scripts/                     UEP implementation, multi-seed evaluation, COCO conversion, AP-by-size
 results/                     per-seed / per-class evaluation outputs (the numbers behind the paper)
@@ -204,3 +218,47 @@ the UEP-trained model prefers the enhanced input (0.506 to 0.530).
 deterministically and re-scores the paper's own weights on them: `G_train50_test50` reproduces its
 published seed-0 value exactly (0.8183 vs 0.8183, difference 0.0000), confirming that the regenerated
 domains are pixel-identical to those used in the paper.
+
+## Revision evidence (tag `v1.2-revision`, 2026-12-20)
+
+Responds to Reviewer 1 (SIVP major revision, deadline 2027-01-02). All new experiments use the identical
+protocol (from-scratch YOLOv8n, 150 epochs, batch 8, 640×640, AdamW lr0=0.00125, seeds 0-2).
+
+**Canonical UEP operator.** `scripts/uep_wb_sat.py` implements the paper's two-stage UEP
+(adaptive white balance + adaptive saturation; numerical safeguards per Algorithm 1). It is exactly the
+operator of the main tables. `scripts/uep.py` is the earlier UEPv1 prototype whose `enhance()` also runs
+CLAHE; it is NOT the paper operator (a warning was added to its docstring).
+
+**New three-seed experiments** (`scripts/rev2/rev2_prepare.py`, `rev2_train.py`, results in `results_rev2/`):
+
+| Configuration | mAP50 (n=3) | mAP50-95 (n=3) | Note |
+|---|---|---|---|
+| Fixed gray-world (classic) | 0.8069 ± 0.0100 | 0.5973 ± 0.0095 | vs B0 +0.11 pts, paired p=0.90 |
+| Raw + LCA (309 params) | 0.8097 ± 0.0055 | 0.6081 ± 0.0065 | vs B0 +0.39 pts, paired p=0.51 |
+| Mixed raw/UEP (50/50), raw test | 0.8055 ± 0.0021 | 0.6033 ± 0.0020 | vs B0 −0.03 pts, p=0.95 |
+| Mixed raw/UEP (50/50), UEP test | 0.7976 ± 0.0034 | 0.5930 ± 0.0019 | vs B1 −0.88 pts, p=0.040 |
+
+**Table 2 missing cells (three seeds).** B0 raw-trained on half-strength test: 0.778 ± 0.007 / 0.567 ± 0.008;
+half-strength-trained on raw test: 0.787 ± 0.006 / 0.583 ± 0.006 (`results_rev2/extra_results/missing_cells.json`).
+
+**Paired statistics.** `scripts/stats_paired.py` → `results_rev2/stats_summary.json`: two-sided paired t-tests
+over seed-matched runs (df=2) with 95% CIs. Key: B1−B0 mAP50 +0.06 pts (CI −1.03..+1.15, p=0.84),
+holothurian +1.67 pts (CI −1.48..+4.82, p=0.15), B2−B1 +0.50 pts (p=0.053; per-class Holm p_adj 0.096/0.069, none survive).
+
+**End-to-end timing (unified hardware).** `scripts/rev2/rev2_extra.py timing` → `results_rev2/extra_results/timing_e2e.json`
+on native-resolution DUO test images, Xeon Gold 6430 (1 thread) + RTX 4090, FP16, batch 1, median of 100:
+raw 6.6 ms (150.9 FPS), WB-only 152.5 ms (6.6 FPS), UEP 178.8 ms (5.6 FPS).
+
+**RUOD operator correction (important).** The earlier RUOD enhanced test set had been generated with the legacy
+three-stage `uep.enhance` (extra CLAHE). It was regenerated with `scripts/uep_wb_sat.py` and re-evaluated with all
+three seeds (`scripts/rev2/rev2_ruod_eval.py`; `results_rev2/extra_results/ruod_*.json`; `results_rev2/ruod_cross_summary.json`):
+B0 raw-trained: RUOD raw 0.678 ± 0.001 → RUOD WB+sat 0.430 ± 0.018 (−24.8 pts);
+B1ws WB+sat-trained: RUOD raw 0.541 ± 0.050 → RUOD WB+sat 0.696 ± 0.006. The previously reported 0.530
+(single seed, legacy operator) is superseded; with the correct operator consistent transfer is comparable to
+raw-to-raw (0.696 vs 0.678), so the earlier "negative transfer" statement was an implementation artifact.
+Within-domain main results are unaffected (UEP data in the main tables used WB+sat throughout).
+
+**Dataset manifests.** `manifests/duo_{train,test}_manifest.csv` and `manifests/ruod_{train,test}_manifest.csv`.
+
+**Submission files.** `submission_revision_20261220/` contains the revised 10-page SIVP LaTeX source + PDF,
+`supplementary_material.pdf` (4 pages), and the point-by-point `Response_to_reviewers.docx`.

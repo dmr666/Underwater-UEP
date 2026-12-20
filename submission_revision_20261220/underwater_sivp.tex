@@ -1,0 +1,328 @@
+% Underwater Object Detection via Degradation-Aware Adaptive Enhancement
+% Target: Signal, Image and Video Processing (Springer, sn-jnl, single-blind)
+\documentclass[sn-mathphys,Numbered,iicol]{sn-jnl}% Math and Physical Sciences Reference Style
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}%
+\usepackage{manyfoot}% sn-jnl 依赖但新版 cls 不自动加载 (SetFootnoteHook 来源)
+\usepackage{multirow}%
+\usepackage{amsmath,amssymb,amsfonts}%
+\usepackage{amsthm}%
+\usepackage{mathrsfs}%
+\usepackage{xcolor}%
+\usepackage{textcomp}%
+\usepackage{booktabs}%
+\usepackage{subcaption}%
+\usepackage{float}%
+
+\renewcommand{\orcid}[1]{\href{https://orcid.org/#1}{ORCID:~#1}}% ORCID 徽标文件未随模板提供, 改用纯文本超链接
+
+\raggedbottom
+\providecommand{\doiurl}[1]{\url{https://doi.org/#1}}
+
+\usepackage{etoolbox}
+\begin{document}
+
+\title[What Does Zero-Parameter Underwater Enhancement Buy a Real-Time Detector? A Controlled Multi-Seed Study of Train--Test Consistency]{What Does Zero-Parameter Underwater Enhancement Buy a Real-Time Detector? A Controlled Multi-Seed Study of Train--Test Consistency}
+
+\author*[1]{\fnm{Lihua} \sur{Dai}}\email{694169145@qq.com}
+
+\affil*[1]{\orgdiv{}\orgname{Zhongke Shurong Technology (Zhengzhou) Co., Ltd.}, \orgaddress{\city{Zhengzhou}, \country{China}}. ORCID: 0009-0000-9133-7116}
+
+\abstract{Zero-parameter, deterministic image enhancement is widely used as a preprocessing step for underwater object detection and is usually assumed to be a free, plug-and-play add-on. We test that assumption under a strictly controlled protocol. On DUO, with from-scratch YOLOv8n training, a pinned optimizer and three seeds, we evaluate UEP, a zero-trainable-parameter stage driven by per-image color-cast and saturation statistics, with a train/test cross-evaluation and a 309-parameter attention control on both raw and enhanced inputs. UEP leaves overall mAP50 statistically unchanged (80.6\% vs.\ 80.6\%; paired 95\% CI $-1.0$ to $+1.2$ points) and its nominal $+1.7$-point holothurian gain is not significant (95\% CI $-1.5$ to $+4.8$); no equivalence is claimed. A fixed-strength gray-world baseline is indistinguishable ($0.807\pm0.010$; $p=0.90$) and the adaptive gate saturates for 92\% of training images, so adaptivity is not supported as a source of gain. Under our protocol the benefit occurs only with identical enhancement in training and inference: test-time-only UEP drops mAP50 by 29.6 points, the reverse mismatch by 16.5, and balanced mixed raw/enhanced training preserves raw accuracy ($p=0.95$) but still trails consistent UEP training by $0.9$ points on the enhanced test ($p=0.040$). The requirement also holds for pretrained fine-tuning and a second dataset (DUO$\to$RUOD: raw-trained $0.678 \to 0.430$ under WB+sat; WB+sat-trained $0.541 \to 0.696$). Measured end to end on native-resolution images (Xeon Gold 6430, RTX 4090), the pipeline runs at 5.6 FPS (white-balance-only 6.6 FPS), dominated by CPU preprocessing. Zero-parameter enhancement should be treated as a training-protocol decision, not as a test-time module.}
+\keywords{underwater object detection; train--test consistency; zero-parameter image enhancement; real-time detection; distribution shift; DUO benchmark}
+
+\maketitle
+
+\section{Introduction}\label{sec1}
+Underwater object detection is essential for autonomous underwater vehicles in tasks such as aquaculture monitoring, marine debris collection, and underwater grabbing \cite{b1}. Underwater images are degraded by wavelength-dependent absorption and scattering: red light attenuates fastest, producing a blue-green cast, while scattering reduces contrast and adds haze-like blur \cite{b2}. This weakens target features (sea cucumbers, sea urchins, scallops, starfish) and causes general-purpose detectors to fail.
+
+Two research lines address this problem. The first applies underwater image enhancement (UIE) as a preprocessing step \cite{b3,b18}; the second modifies the detector itself, e.g., adding attention mechanisms \cite{b8,b9} or feature fusion \cite{b21,b22}. Both have limitations. Fixed pipelines (gray-world white balance, histogram equalization) ignore that degradation varies across images, so over-enhancing already-clear images can distort colour and reduce accuracy, while detector-side modifications add large modules that conflict with embedded computational budgets \cite{b19,b29}. Both lines share an assumption that is rarely tested: that enhancement can be attached to an existing detector at inference time and will help. Enhancement is, however, a distribution shift, and accuracy depends on the training distribution: whether it helps should therefore depend on the training protocol, not on the enhancement alone.
+
+This paper studies that question directly. Under a controlled multi-seed protocol we characterize when zero-parameter adaptive enhancement helps a real-time underwater detector, and quantify the cost of applying it inconsistently.
+
+We evaluate on DUO [1], a large-scale underwater detection benchmark with public test annotations, using from-scratch YOLOv8n training under a pinned optimizer and three seeds. UEP matches the raw baseline within noise in overall mAP50 (80.6\% vs.\ 80.6\%; paired 95\% CI $-1.0$ to $+1.2$ points, $p=0.84$) and shows a non-significant $+1.7$-point holothurian gain ($p=0.15$, 95\% CI $-1.5$ to $+4.8$); we make no equivalence claim. A fixed-strength gray-world baseline is indistinguishable ($0.807\pm0.010$; $p=0.90$) and the adaptive gate saturates for 92\% of training images, so we attribute no measured gain to adaptivity. Under our protocol the benefit is conditional: test-time-only UEP degrades mAP50 by 29.6 points, the opposite mismatch by 16.5, and balanced mixed raw/enhanced training preserves raw accuracy but trails consistent enhanced training by $0.9$ points. Zero-parameter enhancement is therefore a training-protocol decision, not a plug-and-play test-time module.
+
+Different from studies that learn enhancement and detection jointly \cite{b9} or chain handcrafted and learned stages \cite{b10}, our operator has no trainable parameters and is deliberately simple, so accuracy changes can be attributed to the training/test protocol rather than to a new network. That enhancement shifts the input distribution is not new; we contribute a seed-matched quantification of each mismatch cost, controls against fixed gray-world and 309-parameter attention, and an explicit negative result for mixed-domain training.
+
+The main contributions are:
+\begin{enumerate}
+\item \textbf{A controlled characterization of when zero-parameter enhancement helps.} Three-seed train/test cross-evaluation quantifies the cost of inconsistency: test-time-only use costs 29.6 mAP50 points, the reverse mismatch 16.5, and balanced mixed training preserves raw accuracy but trails consistent enhanced training by $0.9$ points ($p=0.040$).
+\item \textbf{UEP and an explicit null result for adaptivity.} On DUO the adaptive gate saturates for 92\% of training images, UEP matches raw within noise, and a classic fixed-strength gray-world baseline is indistinguishable ($0.807$ vs.\ $0.806$; $p=0.90$); no adaptivity advantage is claimed.
+\item \textbf{A 309-parameter attention control on both input domains.} LCA yields $+0.5$ mAP50 on UEP inputs (paired $p=0.053$) and $+0.4$ on raw inputs ($p=0.51$): marginal and non-significant in both cases.
+\end{enumerate}
+
+
+
+\section{Related Work}\label{sec2}
+
+\subsection{Underwater Image Enhancement}\label{sec2.1}
+Classical methods include gray-world white balance \cite{b4}, CLAHE \cite{b5} and combinations \cite{b20}; physical-model methods (dark channel prior \cite{b6}, underwater adaptations \cite{b7}) are computationally heavy, while learning-based methods \cite{b19,b29} need extra training data. Hybrid schemes couple traditional enhancement with learned detection \cite{b10}, and recent work in this journal follows both lines \cite{b34}. In detection pipelines, enhancement is typically attached as a fixed preprocessing stage in front of the detector~\cite{b9,b10}, which we argue is suboptimal given the image-to-image variation of degradation (Sec.~\ref{sec4.1}).
+
+\subsection{Underwater Object Detection}\label{sec2.2}
+Early work applied generic detectors (Faster R-CNN, SSD, YOLO) \cite{b15,b16}; lightweight embedded detectors \cite{b17}, EfficientDet-style one-stage models \cite{b23} and successive YOLO generations \cite{b25,b26,b27} followed. Recent work adds attention \cite{b8}, feature fusion \cite{b21,b22} or joint enhancement-detection training \cite{b9}, and reparameterized or transformer-based YOLO designs for underwater detection \cite{b35,b36}. DUO \cite{b1} provides a public benchmark with test annotations and reports mainstream detectors on Jetson embedded hardware. 
+
+\subsection{Lightweight Attention}\label{sec2.3}
+Channel attention (SE \cite{b13}, ECA \cite{b11}) and spatial attention (CBAM \cite{b12}) improve feature discrimination at modest cost: ECA-style 1D convolution avoids dimensionality reduction \cite{b11} and coordinate attention adds position information cheaply \cite{b24}. Our LCA combines both for the neck of a small detector.
+
+\subsection{Distribution shift and test-time adaptation}\label{sec2.4}
+Applying a processing stage at inference time shifts the input distribution. Covariate-shift adaptation recovers much of the loss \cite{b30}, corruption benchmarks quantify it \cite{b31}, and test-time adaptation closes the gap by entropy minimisation \cite{b32} or self-supervision \cite{b33}. All of these adapt the \emph{model}; we instead quantify what happens when the \emph{preprocessing} is applied inconsistently and the model is left untouched --- the unexamined assumption behind plug-and-play enhancement.
+\section{Method and Protocol}\label{sec3}
+
+\subsection{Overview}\label{sec3.1}
+Fig.~\ref{fig:arch} gives an overview of the proposed pipeline. Each image is processed by UEP (Sec.~\ref{sec3.2}) and fed to YOLOv8n~\cite{b14}, identically for training and inference. UEP has zero parameters. We additionally study a lightweight channel-spatial attention module (LCA, Sec.~\ref{sec3.3}) inserted into the neck; it is analysed but not part of the final pipeline. Fig.~\ref{fig:pipeline} shows the effect of the UEP enhancement on a DUO test image.
+
+\begin{figure}[t]
+\centering
+  \includegraphics[width=0.92\columnwidth]{uep_pipeline.pdf}
+\caption{Overview of the pipeline. UEP estimates per-image degradation statistics (color cast $c$, saturation $s$) and adaptively modulates white balance and saturation correction before YOLOv8n. The LCA module (dashed, 309 parameters) is studied but excluded from the final pipeline.}
+\label{fig:arch}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}{0.37\textwidth}
+  \includegraphics[width=\textwidth]{raw_29.jpg}
+  \caption{Raw input}
+\end{subfigure}\hfill
+\begin{subfigure}{0.37\textwidth}
+  \includegraphics[width=\textwidth]{uep_29.jpg}
+  \caption{UEP-enhanced input}
+\end{subfigure}
+\caption{UEP enhancement effect on a DUO test image: the blue-green cast is corrected while the object layout and scene-specific substrate tones are retained rather than forced to a neutral gray.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Degradation-Aware Adaptive Enhancement (UEP)}\label{sec3.2}
+UEP performs two enhancement operations whose strengths are driven by per-image statistics (adaptive by design; on DUO the colour-cast term saturates, Sec.~\ref{sec4.3}).
+
+\textbf{Degradation estimation.} For an input image $\mathbf{I}$ (BGR), we compute:
+\begin{itemize}
+\item \emph{Color cast}: $c = \max_r |\bar{m}_{\text{gray}} / \bar{m}_r - 1|$, where $\bar{m}_r$ is the channel mean and $\bar{m}_{\text{gray}}$ the mean over channels. $c \approx 0$ means no cast; larger $c$ indicates stronger color distortion.
+\item \emph{Saturation}: $s = \mathrm{mean}(I_{\text{HSV},S})/255$.
+\end{itemize}
+
+\textbf{Adaptive white balance.} The gray-world gain for channel $r$ is $g_r = \bar{m}_{\text{gray}} / \bar{m}_r$. We apply only a fraction $\alpha = \min(c/0.25, 1)$ of the full correction:
+\begin{equation}
+\hat{I}_r = I_r \cdot \left(1 + (g_r - 1) \cdot 0.9 \cdot \alpha\right) \label{eq:wb}
+\end{equation}
+Thus, clear images ($c \approx 0$) are barely altered, while heavily color-cast images receive near-full correction.
+
+\textbf{Adaptive saturation.} The S channel of HSV is scaled by $1.0 + (1 - s) \cdot 0.35$, restoring color vividness only when needed.
+
+All operations use standard OpenCV routines; no parameters are learned and the constants (0.25, 0.9, 0.35) are hand-set, not tuned on a validation set (DUO cast quartiles 0.38/0.54/0.81 place the threshold 0.25 below the first quartile). UEP is deterministic and zero-parameter. On DUO the cast exceeds the threshold for 92.0\% of training images (mean $0.78\pm0.71$, median 0.54; Sec.~\ref{sec4.3}), so the stage runs at its upper bound for almost every input and is in effect a bounded fixed-strength gray-world correction. Algorithm~\ref{alg:uep} gives the procedure with numerical safeguards: channel means are floored at $10^{-6}$, products are computed in float32 and clipped to $[0,255]$ before uint8 truncation, and OpenCV 8-bit BGR$\to$HSV is used ($H\in[0,180)$, $S,V\in[0,255]$); saturation is measured on the original input. Enhancement is applied at full resolution before letterbox/resize to $640\times640$ and before any augmentation, identically in training and test.
+\begin{algorithm}[t]
+\caption{UEP: degradation-aware adaptive enhancement}
+\label{alg:uep}
+\begin{algorithmic}[1]
+\STATE Compute channel means $m_r$ of $\mathbf{I}$ (BGR) and $m_{\text{gray}} = \frac{1}{3}\sum_r m_r$; floor $m_r \leftarrow \max(m_r, 10^{-6})$.
+\STATE Color cast $c = \max_r |m_{\text{gray}} / m_r - 1|$.
+\STATE $\alpha = \min(c / 0.25, 1.0)$ \COMMENT{adaptive WB strength}
+\STATE For each channel $r$: $\hat I_r = \mathrm{clip}_{[0,255]}(I_r \cdot [1 + (m_{\text{gray}}/m_r - 1)\cdot 0.9\cdot\alpha])$ in float32, then truncate to uint8 \COMMENT{Eq.~\eqref{eq:wb}}
+\STATE Saturation $s = \mathrm{mean}(I_{\text{HSV},S})/255$ of the original input, using OpenCV 8-bit HSV ($S\in[0,255]$).
+\STATE Scale the HSV $S$ channel of the white-balanced image by $1.0 + (1 - s) \cdot 0.35$ in float32, clip to $[0,255]$, truncate to uint8 \COMMENT{saturation; $\text{sat}_{\max}=1.35$}
+\STATE \textbf{return} the enhanced image
+\end{algorithmic}
+\end{algorithm}
+
+The per-image statistics in Steps 1--2 and 5 are the only inputs that modulate the enhancement strength; clear images ($c \approx 0$, $s \approx 1$) are left nearly unchanged.
+
+
+
+\subsection{Lightweight Channel-Spatial Attention (LCA)}\label{sec3.3}
+LCA is inserted after each of the three C2f blocks in the YOLOv8n~\cite{b14} neck (P3/P4/P5). It consists of:
+\begin{itemize}
+\item \textbf{Channel attention (ECA-style):} global average pooling, a 1D convolution (kernel 5) over channels, then sigmoid; cost $k = 5$ parameters, independent of channel number.
+\item \textbf{Spatial attention:} average-pooled and max-pooled channel descriptors are concatenated (2 channels) and passed through a $7\times7$ convolution to produce a spatial importance map, followed by sigmoid.
+\end{itemize}
+
+Formally, for input feature $\mathbf{F} \in \mathbb{R}^{C\times H\times W}$:
+\begin{equation}
+\mathbf{F}' = \mathbf{F} \otimes M_c(\mathbf{F}), \quad M_c = \sigma(\mathrm{Conv1D}_k(\mathrm{GAP}(\mathbf{F})))
+\end{equation}
+\begin{equation}
+\begin{split}
+\mathbf{F}'' &= \mathbf{F}' \otimes M_s(\mathbf{F}'), \\
+M_s &= \sigma(\mathrm{Conv}_{7\times7}([\mathrm{AvgPool}(\mathbf{F}'); \mathrm{MaxPool}(\mathbf{F}')]))
+\end{split}
+\end{equation}
+where $\otimes$ denotes element-wise multiplication. Each level adds $103$ parameters ($98$ from the bias-free $7\times7\times2$ spatial convolution, $5$ from the ECA 1D convolution), $309$ in total.
+
+\section{Experiments}\label{sec4}
+
+\subsection{Dataset: DUO}\label{sec4.1}
+DUO \cite{b1} contains 6,671 training and 1,111 test images with public annotations over four classes: holothurian (7,887 instances), echinus (50,156), scallop (1,924) and starfish (14,548), with diverse color casts and turbidity; we follow the official split. The class imbalance is strong, and 54 training plus 11 test images are unannotated: the former are kept as background examples (the pinned trainer default), the latter count in the evaluation and contribute false positives if the detector fires.
+
+\subsection{Implementation Details}\label{sec4.2}
+All models are trained from scratch (pretrained=False), 150 epochs, batch size 8, $640\times640$ input, seeds 0-2, no early stopping (patience=0), AdamW (lr0=0.00125) fixed across all compared models. We use YOLOv8n for its mature lightweight ecosystem and pinned implementation; the requirement is a protocol property, not a detector-generation one. Parameter and FLOP counts are those reported by the pinned ultralytics 8.3.123. Mixup/copy-paste are disabled; each model trains in about two hours, and the six additional runs behind rows 5--7 of Table~\ref{tab:ablation} add about 11 GPU-hours. \textbf{UEP protocol:} because UEP shifts the input distribution it must be applied consistently, so models using UEP have both training and test images enhanced identically; the baseline uses raw images throughout. \textbf{Model selection.} DUO has no validation split, so the labelled test split selected best checkpoints and also served for reporting; as a selection-free check, epoch-150 means change only from 0.806/0.806/0.815 to 0.804/0.805/0.814 (B0/B1/B1-wb) and conclusions are unchanged (Supplementary Material, Sec.~S1).
+
+\subsection{Ablation Study}\label{sec4.3}
+Table~\ref{tab:ablation} isolates the contribution of UEP. B0 is the raw YOLOv8n baseline; B1 adds UEP (white balance + adaptive saturation); B2 further inserts the 309-parameter LCA module (Sec.~\ref{sec3.3}) into the neck of B1.
+
+\begin{table*}[t]
+\centering
+\caption{Ablation on the DUO test set (150 epochs, AdamW, mean $\pm$ sample sd over three seeds, $n=3$). B2 adds 309 parameters via three LCA modules (Sec.~\ref{sec3.3}). Row 2 is a classic fixed-strength gray-world baseline; row 8 adds the same LCA to the raw baseline; rows 5--7 replace UEP by its single stages (white balance only, saturation only) and by a CLAHE-only baseline under the identical protocol.}
+\label{tab:ablation}
+\scriptsize
+\begin{tabular}{llcccc}
+\toprule
+Model & Enhancement & mAP50 & mAP50-95 & Params & FLOPs \\
+\midrule
+B0: YOLOv8n (raw) & --- & $0.806\pm0.004$ & $0.605\pm0.004$ & 3.01M & 8.1G \\
+B1: +UEP (WB+sat) & $\checkmark$ & $0.806\pm0.002$ & $0.600\pm0.004$ & 3.01M & 8.1G \\
+Fixed gray-world (classic) & --- & $0.807\pm0.010$ & $0.597\pm0.010$ & 3.01M & 8.1G \\
+B2: +UEP (WB+sat) + LCA & $\checkmark$ & $0.811\pm0.001$ & $0.605\pm0.002$ & 3.01M (+309) & 8.1G \\
+B1-wb: +UEP (WB only) & $\checkmark$ & $0.815\pm0.006$ & $0.607\pm0.001$ & 3.01M & 8.1G \\
+B1-sat: +UEP (sat only) & $\checkmark$ & $0.809\pm0.004$ & $0.608\pm0.006$ & 3.01M & 8.1G \\
+CLAHE-only & --- & $0.786\pm0.007$ & $0.572\pm0.005$ & 3.01M & 8.1G \\
+Raw + LCA (309 params) & --- & $0.810\pm0.006$ & $0.608\pm0.007$ & 3.01M (+309) & 8.1G \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:ablation} reports mean $\pm$ sample sd over three seeds; all tests are two-sided paired $t$-tests over seed-matched runs ($df=2$, $n=3$), which are underpowered, so we report confidence intervals alongside $p$-values (full statistics in Supplementary Material, Sec.~S1). UEP leaves overall mAP50 unchanged (0.806 vs.\ 0.806; $+0.06$ points, 95\% CI $-1.03$ to $+1.15$, $p=0.84$) and mAP50-95 slightly lower (0.605 vs.\ 0.600; $p=0.21$). Per-class changes are also non-significant: holothurian $0.789\pm0.013\to0.805\pm0.003$ ($+1.67$ points, 95\% CI $-1.48$ to $+4.82$, $p=0.15$), echinus $0.917\to0.915$, scallop $0.605\to0.598$, starfish $0.913\to0.907$; no equivalence is claimed. A classic fixed-strength gray-world baseline reaches $0.807\pm0.010$ mAP50, indistinguishable from raw ($+0.11$ points, $p=0.90$) and from UEP ($p=0.95$), as expected because the adaptive gate saturates for 92\% of DUO training images; adaptivity itself is therefore not supported as a source of gain.
+
+The 309-parameter LCA is also marginal on both inputs: B2 (UEP+LCA) reaches $0.811\pm0.001$ ($+0.5$ points vs.\ B1, 95\% CI $-0.02$ to $+1.02$, $p=0.053$; mAP50-95 $p=0.11$), and raw+LCA reaches $0.810\pm0.006$ ($+0.39$ points vs.\ B0, 95\% CI $-1.71$ to $+2.49$, $p=0.51$). Nominal B2 per-class gains on holothurian ($+0.6$, $p=0.024$) and scallop ($+1.3$, $p=0.034$) do not survive Holm--Bonferroni correction ($p_{\text{adj}}=0.096,0.069$). LCA is excluded from the final pipeline. Per-image degradation statistics (released) show holothurian images have the lowest mean saturation (0.566 vs.\ 0.576--0.600; lowest in 99.9\% of 2{,}000 bootstrap resamples); directional evidence only.
+
+Single-stage retraining (Table~\ref{tab:ablation}, rows 5--7) attributes the small class-level signal to white balance: WB-only reaches $0.815\pm0.006$ ($+0.88$ over raw, 95\% CI $-0.10$ to $+1.85$, $p=0.061$; holothurian $+2.61$, $p=0.069$) and on holothurian is slightly higher than B1 ($+0.94$ points, paired $p=0.002$). Saturation alone is indistinguishable from raw ($0.809\pm0.004$, $p=0.24$), CLAHE-only is lower ($0.786\pm0.007$; mAP50 $p=0.094$, mAP50-95 $-3.35$, $p=0.020$), and we do not claim the saturation term or adaptivity as a contribution. Under $\pm20\%$ single-constant perturbation (six runs, seed 0), mAP50 stays in $0.801$--$0.815$ and the holothurian range is $0.798$--$0.816$ vs.\ $0.789\pm0.013$ for B0; per-variant results are released.
+
+
+Color cast $c = \max_{\text{ch}} |\bar{m}_{\text{gray}} / \bar{m}_{\text{ch}} - 1|$; saturation $s$ is the mean of $(\max-\min)/\max$ over pixels (a $[0,1]$ scale), equivalently the mean HSV $S$ divided by 255 as used in Sec.~\ref{sec3.2}: the two forms agree to within uint8 quantisation ($\le 0.0003$ per image). Both statistics use the definitions of the implementation (\texttt{scripts/uep\_wb\_sat.py}), so the reported numbers and the operator agree. Statistics are computed on images resized to a 512-pixel longest side; means are insensitive to resolution. The saturation differences across classes are modest relative to the per-class standard deviations (0.566 vs.\ 0.576, both $\pm$0.13--0.15); we present them as directional evidence for the class-level hypothesis, not as a tested separation.
+
+\begin{table*}[t]
+\centering
+\caption{Train/test consistency on the DUO test set. B0 is trained on raw and B1 on WB+sat images; each model is evaluated on the corresponding test sets, and the half-strength row/column scales the two strength constants (white-balance strength and saturation increment) by 0.5. All nine cells were run. Values are mAP50 / mAP50-95, mean $\pm$ sample sd over three seeds ($n=3$).}
+\label{tab:consistency}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+ & raw test & WB+sat test & WB+sat$_{50}$ test \\
+\midrule
+raw (B0) & $0.806 \pm 0.004$ / $0.605 \pm 0.004$ & $0.510 \pm 0.019$ / $0.347 \pm 0.016$ & $0.778 \pm 0.007$ / $0.567 \pm 0.008$ \\
+WB+sat (B1) & $0.641 \pm 0.051$ / $0.439 \pm 0.039$ & $0.806 \pm 0.002$ / $0.600 \pm 0.004$ & $0.750 \pm 0.012$ / $0.537 \pm 0.012$ \\
+WB+sat$_{50}$ & $0.787 \pm 0.006$ / $0.583 \pm 0.006$ & $0.640 \pm 0.002$ / $0.450 \pm 0.002$ & $0.814 \pm 0.006$ / $0.611 \pm 0.004$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+To separate test-time enhancement from train--test consistency, we cross-evaluate raw-trained B0 and WB+sat-trained B1 over a complete $3\times3$ grade matrix (Table~\ref{tab:consistency}). Test-time-only WB+sat drops mAP50 from 0.806 to 0.510 ($-29.6$ points); B1 on raw drops to 0.641 ($-16.5$). The two previously missing half-strength cells follow the same pattern: raw-trained B0 reaches $0.778\pm0.007$ on the half-strength test set ($-2.8$ points) and the half-strength-trained model reaches $0.787\pm0.006$ on raw ($-2.7$ points).
+
+Balanced mixed training does not remove the requirement: a model trained on 50\% raw + 50\% WB+sat images (filename-hash split, same schedule, three seeds) reaches 0.805±0.002 on raw test (B0 $0.806\pm0.005$; paired $-0.03$ points, 95\% CI [$-1.65,+1.59$] points, $p=0.950$) and 0.798±0.003 on WB+sat test (B1 $0.806\pm0.002$; paired $-0.88$ points, 95\% CI [$-1.66,-0.10$] points, $p=0.040$). Mixed training therefore preserves raw-domain accuracy but still trails consistent UEP training by about 0.9 points on the enhanced domain; it is not a full substitute for consistency, though it avoids the large mismatch penalties. We tested one balanced mixture and make no general claim.
+
+The penalty is asymmetric: half-strength training evaluated at full strength falls from $0.814\pm0.006$ to $0.640\pm0.002$ ($-17.4$), while the reverse falls to $0.750\pm0.012$ ($-5.6$; Table~\ref{tab:consistency}). Per-class patterns match the target classes in both directions (holothurian $-0.27$/$-0.10$, scallop $-0.32$/$-0.07$ AP50, echinus $<0.05$); we offer this as a hypothesis, not a tested mechanism. The two highest-scoring configurations, consistent half-strength ($0.814\pm0.006$) and WB-only ($0.815\pm0.006$), are statistically indistinguishable; since fixed gray-world is also indistinguishable from raw, neither adaptivity nor the saturation term is supported as the source of gain.
+
+
+\subsection{Comparison with State-of-the-Art}\label{sec4.4}
+As a reference point, the detectors reported on DUO in \cite{b1} (ImageNet-pretrained, $512\times512$, 12 epochs) reach mAP50 of 75.9, 76.1 and 80.2 with 41.1M, 87.9M and 36.6M parameters (Faster R-CNN, Cascade R-CNN, RepPoints) at 2.6--4.8 FPS on a Jetson AGX Xavier, whereas our from-scratch model reaches 80.6 with 3.01M parameters. The protocols differ, so these numbers are not directly comparable and we claim no superiority; they only contextualise a lightweight from-scratch model against much heavier pretrained detectors. The 80.6 mAP50 above is the raw YOLOv8n baseline of the same protocol, so it reflects the backbone scale rather than a ceiling of the enhancement.
+
+\subsection{Efficiency Analysis}\label{sec4.5}
+End-to-end latency was measured on one hardware configuration (Xeon Gold 6430 with one OpenCV/PyTorch thread, RTX 4090, FP16, batch 1) on 100 native-resolution DUO test images, applying enhancement before letterboxing to $640\times640$ as in training/evaluation (median per image). Raw input runs at $6.6$ ms ($150.9$ FPS); white-balance-only at $145.0+7.5=152.5$ ms ($6.6$ FPS); full UEP at $171.3+7.5=178.8$ ms ($5.6$ FPS). CPU preprocessing is about 96\% of latency. On $640\times640$ frames the operator is cheaper (40.3 ms on an i5-1155G7, 27.8 ms WB-only), but resizing before enhancement changes the input distribution; the earlier 22 FPS figure was a component-level $640\times640$ projection, not an end-to-end measurement. Multi-threading, C++ or GPU preprocessing and embedded-hardware measurement remain future work.
+
+
+\subsection{Qualitative Results}\label{sec4.6}
+Fig.~\ref{fig:detection} shows qualitative comparisons on two DUO test images. Enhanced inputs show corrected colour and better contrast, and the detector yields denser, more confident detections, particularly for holothurian. The third column applies the enhancement at inference time only to the raw-trained baseline: detections largely disappear, the counterpart of the $29.6$-point drop in Table~\ref{tab:consistency}.
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}{0.30\columnwidth}
+  \includegraphics[width=\textwidth]{B0_29_29.jpg}
+  \caption{B0, raw input}
+\end{subfigure}\hfill
+\begin{subfigure}{0.30\columnwidth}
+  \includegraphics[width=\textwidth]{B1_29_29.jpg}
+  \caption{Ours, UEP input}
+\end{subfigure}\hfill
+\begin{subfigure}{0.30\columnwidth}
+  \includegraphics[width=\textwidth]{uep_29.jpg}
+  \caption{UEP input (baseline, no dets.)}
+\end{subfigure}
+\vspace{1mm}
+\begin{subfigure}{0.30\columnwidth}
+  \includegraphics[width=\textwidth]{B0_132_132.jpg}
+  \caption{B0, raw input}
+\end{subfigure}\hfill
+\begin{subfigure}{0.30\columnwidth}
+  \includegraphics[width=\textwidth]{B1_132_132.jpg}
+  \caption{Ours, UEP input}
+\end{subfigure}\hfill
+\begin{subfigure}{0.30\columnwidth}
+  \includegraphics[width=\textwidth]{uep_132.jpg}
+  \caption{UEP input (baseline, no dets.)}
+\end{subfigure}
+\caption{Detection results on two DUO test images (default confidence threshold 0.25). Each row is one test image: (left) the baseline YOLOv8n on raw input, (middle) our pipeline trained and tested under the same UEP enhancement, (right) UEP applied at inference only to the raw-trained baseline, where detections largely disappear.}
+\label{fig:detection}
+\end{figure}
+
+\subsection{Generality of the consistency requirement}\label{sec4.7}
+The consistency cost could be an artefact of from-scratch training on one benchmark, so we repeated the cross-evaluation in two further regimes and transferred the enhancement across datasets. The two new training scenarios are single-seed runs under the identical schedule and are therefore directional, whereas the cross-dataset transfer and the graded matrix of Table~\ref{tab:consistency} use three seeds.
+
+\textbf{Pretrained fine-tuning (single seed).} COCO-pretrained YOLOv8n weights fine-tuned under the identical schedule raise accuracy to $0.852$ on the raw domain but leave the penalty structure unchanged: UEP at test time alone costs $-23.4$ mAP50 ($0.852 \to 0.618$) and the reverse mismatch $-13.2$ ($0.847 \to 0.715$).
+
+\textbf{A second dataset (single seed).} RUOD has 9{,}800 train and 4{,}200 test images over ten classes; we keep the four shared with DUO (holothurian, echinus, scallop, starfish; categories 1--4 mapped to 0--3), retaining all images, the rest as background with empty labels. From-scratch training gives $0.817$ raw and $0.821$ under consistent UEP, with test-time-only and reverse mismatch costing $-23.7$ and $-19.6$.
+
+\textbf{Cross-dataset transfer (three seeds).} With the exact WB+sat operator on RUOD, a DUO-trained raw detector loses 24.8 mAP50 under inference-only WB+sat ($0.678 \to 0.430$; per-seed means), while the WB+sat-trained detector prefers enhanced RUOD ($0.541 \to 0.696 \pm 0.006$). Consistent WB+sat transfer ($0.696\pm0.006$) is comparable to raw-to-raw ($0.678\pm0.001$, $+1.8$; descriptive) the requirement therefore holds across datasets; we claim no cross-domain advantage.
+
+\textbf{Limitations.} One benchmark/backbone, $n=3$ (paired $df=2$, underpowered), no validation split (epoch-150 check reported), saturated gate (92\%) with fixed gray-world indistinguishable, one mixed configuration, one latency configuration, and single-seed pretrained/RUOD from-scratch runs. Full limitations in Supplementary Material, Sec.~S4.
+
+\section{Conclusion}\label{sec5}
+We studied when zero-parameter adaptive enhancement helps a real-time underwater detector. Under a strictly controlled protocol on DUO (from-scratch YOLOv8n, pinned optimizer, three seeds), UEP has no detectable effect on overall mAP50 (80.6\% vs.\ 80.6\%; paired 95\% CI $-1.0$ to $+1.2$ points, $p=0.84$); the nominal $+1.7$-point holothurian gain is not significant ($p=0.15$; CI $-1.5$ to $+4.8$); no equivalence is claimed. A fixed-strength gray-world baseline is indistinguishable ($p=0.90$) and the adaptive gate saturates for 92\% of training images, so adaptivity is unsupported on DUO. The decisive finding is conditional: under our protocol the benefit requires train-test consistency. Test-time-only UEP costs 29.6 mAP50 points, the reverse mismatch 16.5, and balanced mixed training preserves raw accuracy but trails consistent enhanced training by 0.9 points ($p=0.040$). The penalty is asymmetric; consistent half-strength (81.4\%) and WB-only (81.5\%) are statistically indistinguishable. LCA gains only $+0.5$ on UEP inputs ($p=0.053$) and $+0.4$ on raw inputs ($p=0.51$). Measured end to end at native resolution, the pipeline runs at 5.6 FPS on the Xeon Gold 6430 + RTX 4090; embedded hardware remains unvalidated. The study covers one backbone and a fixed strength; $\pm20\%$ perturbation changes neither the null result nor the holothurian estimate; Sec.~\ref{sec4.7} extends the requirement directionally to a pretrained regime and a second dataset.
+
+The pretrained fine-tuning and RUOD from-scratch regimes are single-seed and directional; details are in Sec.~
+ef{sec4.7} and the Supplementary Material. Future work: C++/GPU acceleration of UEP, embedded measurement and further benchmarks.
+
+\section*{Statements and Declarations}
+
+\noindent\textbf{Funding} No funds, grants, or other support were received.
+
+\noindent\textbf{Competing interests} The author has no relevant financial or non-financial interests to disclose.
+
+\noindent\textbf{Data availability} Data and code: DUO with its public test annotations (arXiv:2106.05681); per-seed per-class evaluation results for best and last checkpoints, the preprocessing implementation (WB+sat UEP), dataset manifests, training configurations, statistical scripts, timing measurements, the trained checkpoints and the supplementary runs of Sec.~\ref{sec4.7}, together with Supplementary Material, at https://github.com/dmr666/Underwater-UEP (tag v1.2-revision).
+
+\noindent\textbf{Author contribution} Lihua Dai: conceptualization, methodology, software, validation, formal analysis,
+investigation, data curation, writing (original draft, review and editing), visualization, project
+administration.
+
+\noindent\textbf{Use of AI tools} An AI assistant assisted with literature search, language editing and analysis scripts; all experiments, protocol decisions and conclusions are the author's.
+
+\bibliographystyle{sn-mathphys} \scriptsize \setlength{\itemsep}{0.5pt}
+\begin{thebibliography}{36}
+\bibitem{b1} Liu, C., Li, H., Wang, S., Zhu, M., Wang, D., Fan, X., et al.: A Dataset and Benchmark of Underwater Object Detection for Robot Picking. In: 2021 IEEE International Conference on Multimedia \& Expo Workshops (ICMEW), pp. 1–6 (2021).
+\bibitem{b2} Jaffe, J.: Computer modeling and the design of optimal underwater imaging systems. IEEE J. Ocean. Eng. 15, 101–111 (1990). https://doi.org/10.1109/48.50695
+\bibitem{b3} Anwar, S., Li, C.: Diving deeper into underwater image enhancement: A survey. Signal Process. Image Commun. 89, 115978 (2020). https://doi.org/10.1016/j.image.2020.115978
+\bibitem{b18} Ancuti, C., Ancuti, C. O., Haber, T., Bekaert, P.: Enhancing underwater images and videos by fusion. In: 2012 IEEE Conference on Computer Vision and Pattern Recognition, pp. 81–88 (2012).
+\bibitem{b8} Liu, K., Peng, L., Tang, S.: Underwater Object Detection Using TC-YOLO with Attention Mechanisms. Sensors 23, 2567 (2023). https://doi.org/10.3390/s23052567
+\bibitem{b9} Yu, H., Vo, C. H., Lee, C.: Detection-Guided Deep Unfolding for Joint Underwater Image Enhancement and Object Detection. IEEE Access 14, 17743–17759 (2026). https://doi.org/10.1109/access.2026.3659134
+\bibitem{b21} Lin, T. Y., Dollar, P., Girshick, R., He, K., Hariharan, B., Belongie, S.: Feature Pyramid Networks for Object Detection. In: 2017 IEEE Conference on Computer Vision and Pattern Recognition (CVPR), pp. 936–944 (2017).
+\bibitem{b22} Liu, S., Qi, L., Qin, H., Shi, J., Jia, J.: Path Aggregation Network for Instance Segmentation. In: 2018 IEEE/CVF Conference on Computer Vision and Pattern Recognition, pp. 8759–8768 (2018).
+\bibitem{b19} Li, J., Skinner, K. A., Eustice, R. M., Johnson-Roberson, M.: WaterGAN: Unsupervised Generative Network to Enable Real-time Color Correction of Monocular Underwater Images. IEEE Robot. Autom. Lett. 3(1), 387–394 (2018). https://doi.org/10.1109/LRA.2017.2730363
+\bibitem{b29} Li, C., Guo, C., Ren, W., Cong, R., Hou, J., Kwong, S., et al.: An Underwater Image Enhancement Benchmark Dataset and Beyond. IEEE Trans. Image Process. 29, 4376–4389 (2020). https://doi.org/10.1109/TIP.2019.2955241
+\bibitem{b4} Buchsbaum, G.: A spatial processor model for object colour perception. J. Frankl. Inst. 310, 1–26 (1980). https://doi.org/10.1016/0016-0032(80)90058-7
+\bibitem{b5} Zuiderveld, K.: Contrast limited adaptive histogram equalization. In: Heckbert, P.S. (ed.) Graphics Gems IV, pp. 474–485. Academic Press, Boston (1994)
+\bibitem{b20} Ancuti, C. O., Ancuti, C., De Vleeschouwer, C., Bekaert, P.: Color Balance and Fusion for Underwater Image Enhancement. IEEE Trans. Image Process. 27, 379–393 (2018). https://doi.org/10.1109/TIP.2017.2759252
+\bibitem{b6} He, K., Sun, J., Tang, X.: Single Image Haze Removal Using Dark Channel Prior. IEEE Trans. Pattern Anal. Mach. Intell. 33, 2341–2353 (2011). https://doi.org/10.1109/TPAMI.2010.168
+\bibitem{b7} Peng, Y. T., Cosman, P. C.: Underwater Image Restoration Based on Image Blurriness and Light Absorption. IEEE Trans. Image Process. 26, 1579–1594 (2017). https://doi.org/10.1109/TIP.2017.2663846
+\bibitem{b10} Shi, Z., Wang, Y., Zhou, Z., Ren, W.: Integrating deep learning and traditional image enhancement techniques for underwater image enhancement. IET Image Process. 16, 3471–3484 (2022). https://doi.org/10.1049/ipr2.12544
+\bibitem{b34} Shi, R., Li, Y., Liu, K., Zhao, Z.: Wavelet transform vision state space model for underwater image enhancement. Signal Image Video Process. 20(13) (2026). https://doi.org/10.1007/s11760-026-05728-1
+\bibitem{b15} Ren, S., He, K., Girshick, R., Sun, J.: Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks. IEEE Trans. Pattern Anal. Mach. Intell. 39, 1137–1149 (2017). https://doi.org/10.1109/\allowbreak TPAMI.2016.2577031
+\bibitem{b16} Liu, W., Anguelov, D., Erhan, D., Szegedy, C., Reed, S., Fu, C. Y., et al.: SSD: Single Shot MultiBox Detector. In: European Conference on Computer Vision (ECCV), pp. 21–37 (2016).
+\bibitem{b17} Li, J., Zhou, X., Wang, Q., Luo, X.: Lightweight Real-time Object Detection System Based on Embedded AI Development Kit. In: 2022 International Conference on Machine Learning and Intelligent Systems Engineering (MLISE), pp. 10–14 (2022).
+\bibitem{b23} Tan, M., Pang, R., Le, Q. V.: EfficientDet: Scalable and Efficient Object Detection. In: 2020 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), pp. 10778–10787 (2020).
+\bibitem{b25} Wang, C. Y., Bochkovskiy, A., Liao, H. Y. M.: YOLOv7: Trainable Bag-of-Freebies Sets New State-of-the-Art for Real-Time Object Detectors. In: 2023 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), pp. 7464–7475 (2023).
+\bibitem{b26} Wang, C. Y., Yeh, I. H., Mark Liao, H. Y.: YOLOv9: Learning What You Want to Learn Using Programmable Gradient Information. In: European Conference on Computer Vision (ECCV), pp. 1–21 (2024).
+\bibitem{b27} Wang, A., Chen, H., Liu, L., Chen, K., Lin, Z., Han, J., et al.: YOLOv10: Real-Time End-to-End Object Detection. Preprint, arXiv:2405.14458 (2024). https://doi.org/10.48550/arXiv.2405.14458
+\bibitem{b35} Chen, X., Sun, Y., Zeng, K.: TRIDEN-YOLO: a reparameterized interactive network for underwater object detection. Signal Image Video Process. 20(11) (2026). https://doi.org/10.1007/s11760-026-05633-7
+\bibitem{b36} Jain, D., Tomer, M., Shyla, Rathee, T., Sharma, S., Gautam, M.: A lightweight transformer-enhanced YOLOv8 framework for robust underwater object detection and classification. Signal Image Video Process. 20(10) (2026). https://doi.org/10.1007/s11760-026-05598-7
+\bibitem{b28} Wang, J., Xu, C., Yang, W., Yu, L.: A Normalized Gaussian Wasserstein Distance for Tiny Object Detection. Preprint, arXiv:2110.13389 (2021). https://doi.org/10.48550/arXiv.2110.13389
+\bibitem{b13} Hu, J., Shen, L., Sun, G.: Squeeze-and-Excitation Networks. In: 2018 IEEE/CVF Conference on Computer Vision and Pattern Recognition, pp. 7132–7141 (2018).
+\bibitem{b11} Wang, Q., Wu, B., Zhu, P., Li, P., Zuo, W., Hu, Q.: ECA-Net: Efficient Channel Attention for Deep Convolutional Neural Networks. In: 2020 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), pp. 11531–11539 (2020).
+\bibitem{b12} Woo, S., Park, J., Lee, J. Y., Kweon, I. S.: CBAM: Convolutional Block Attention Module. In: European Conference on Computer Vision (ECCV), pp. 3–19 (2018).
+\bibitem{b24} Hou, Q., Zhou, D., Feng, J.: Coordinate Attention for Efficient Mobile Network Design. In: 2021 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), pp. 13708–13717 (2021).
+\bibitem{b30} Schneider, S., Rusak, E., Eck, L., Bringmann, O., Brendel, W., Bethge, M.: Improving robustness against common corruptions by covariate shift adaptation. In: Advances in Neural Information Processing Systems (NeurIPS) 33 (2020).
+\bibitem{b31} Hendrycks, D., Dietterich, T.: Benchmarking neural network robustness to common corruptions and perturbations. In: International Conference on Learning Representations (ICLR) (2019).
+\bibitem{b32} Wang, D., Shelhamer, E., Liu, S., Olshausen, B., Darrell, T.: Tent: fully test-time adaptation by entropy minimization. In: International Conference on Learning Representations (ICLR) (2021).
+\bibitem{b33} Sun, Y., Wang, X., Liu, Z., Miller, J., Efros, A., Hardt, M.: Test-time training with self-supervision for generalization under distribution shifts. In: International Conference on Machine Learning (ICML) (2020).
+\bibitem{b14} Jocher, G., Chaurasia, A., Qiu, J.: Ultralytics YOLOv8 (2023). https://github.com/ultralytics/ultralytics. Accessed 9 Oct 2026
+\end{thebibliography}
+\normalsize
+\end{document}

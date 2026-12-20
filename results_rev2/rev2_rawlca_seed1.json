@@ -1,0 +1,34 @@
+{
+ "exp": "rawlca",
+ "seed": 1,
+ "run": "rev2_rawlca_seed1",
+ "desc": "raw input + YOLOv8n + LCA (309 params) 3-seed",
+ "data": "/root/sivp/DUO",
+ "test": {
+  "raw_best": {
+   "mAP50": 0.808,
+   "mAP50_95": 0.6064,
+   "per_class_AP50": {
+    "holothurian": 0.7917,
+    "echinus": 0.9146,
+    "scallop": 0.6143,
+    "starfish": 0.9115
+   }
+  },
+  "raw_last": {
+   "mAP50": 0.8081,
+   "mAP50_95": 0.6062,
+   "per_class_AP50": {
+    "holothurian": 0.7925,
+    "echinus": 0.915,
+    "scallop": 0.6133,
+    "starfish": 0.9117
+   }
+  }
+ },
+ "train_curve": {
+  "epochs": 150,
+  "best_mAP50": 0.80852,
+  "last_mAP50": 0.80753
+ }
+}

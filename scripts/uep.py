@@ -1,5 +1,11 @@
 # -*- coding: utf-8 -*-
 """
+[LEGACY UEPv1 PROTOTYPE — NOT THE PAPER OPERATOR]
+本文件 `enhance()` 含 WB + 自适应 CLAHE + 自适应饱和度（三段），是早期 UEPv1 原型；
+论文主表使用的 UEP 是 WB + 自适应饱和度（两段、无 CLAHE），规范实现见
+scripts/uep_wb_sat.py（与 scripts/deferred_experiments.py::uep 逐行等价）。
+保留本文件仅为历史脚本（m2 / ruod_eval 等）不被破坏。
+
 UEP: Underwater Enhancement Pipeline — 自适应版本 (创新点 C1)
 
 退化感知的自适应增强, 全部基于 OpenCV, 零可训练参数:

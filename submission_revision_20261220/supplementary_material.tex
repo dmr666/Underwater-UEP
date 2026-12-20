@@ -1,0 +1,170 @@
+\documentclass[10pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{caption}
+\title{\textbf{Supplementary Material}\\ \large What Does Zero-Parameter Underwater Enhancement Buy a Real-Time Detector? A Controlled Multi-Seed Study of Train--Test Consistency}
+\author{Lihua Dai\\ Zhongke Shurong Technology (Zhengzhou) Co., Ltd., Zhengzhou, China\\
+\small ORCID: 0009-0000-9133-7116 \quad 694169145@qq.com}
+\date{20 December 2026}
+\begin{document}
+\maketitle
+
+\noindent This Supplementary Material accompanies the revision of the manuscript submitted to \emph{Signal, Image and Video Processing} (Submission ID 922deaaf-4ad5-4667-89c5-53da0c2f1001). All numbers are generated from the released per-seed evaluation files in \texttt{https://github.com/dmr666/Underwater-UEP} (tag \texttt{v1.2-revision}).
+
+\section{Paired statistics and selection-free checkpoint check (Sec.~S1)}
+All main comparisons are two-sided paired $t$-tests over seed-matched runs ($n=3$, $df=2$; $t_{0.975,2}=4.3027$). With three seeds these tests are underpowered, so we report 95\% confidence intervals and do not claim equivalence from a non-significant result. Differences are in percentage points; CI columns give the CI in the same units.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Paired comparisons on DUO (three seeds). ``$\Delta$'' is the first term minus the second term (percentage points).}
+\label{tab:s1a}
+\begin{tabular}{llcccc}
+\toprule
+Comparison & Metric & $\Delta$ & 95\% CI & $t$ & $p$ \\
+\midrule
+B1 $-$ B0 & mAP50 & +0.06 & [-1.03, +1.15] & 0.24 & 0.835 \\
+B1 $-$ B0 & mAP50-95 & -0.55 & [-1.85, +0.75] & -1.81 & 0.212 \\
+B1 $-$ B0 & AP50 holothurian & +1.67 & [-1.48, +4.82] & 2.29 & 0.150 \\
+B1 $-$ B0 & AP50 echinus & -0.16 & [-1.06, +0.73] & -0.79 & 0.513 \\
+B1 $-$ B0 & AP50 scallop & -0.68 & [-2.08, +0.71] & -2.11 & 0.169 \\
+B1 $-$ B0 & AP50 starfish & -0.58 & [-1.23, +0.07] & -3.86 & 0.061 \\
+B2 $-$ B1 & mAP50 & +0.50 & [-0.02, +1.02] & 4.17 & 0.053 \\
+B2 $-$ B1 & mAP50-95 & +0.57 & [-0.30, +1.44] & 2.82 & 0.106 \\
+B2 $-$ B1 & AP50 holothurian & +0.60 & [+0.19, +1.01] & 6.35 & 0.024 \\
+B2 $-$ B1 & AP50 echinus & +0.04 & [-0.34, +0.41] & 0.42 & 0.713 \\
+B2 $-$ B1 & AP50 scallop & +1.30 & [+0.23, +2.37] & 5.25 & 0.035 \\
+B2 $-$ B1 & AP50 starfish & +0.07 & [-0.38, +0.52] & 0.64 & 0.590 \\
+WB-only $-$ B0 & mAP50 & +0.88 & [-0.10, +1.85] & 3.88 & 0.061 \\
+WB-only $-$ B0 & AP50 holothurian & +2.61 & [-0.49, +5.72] & 3.62 & 0.069 \\
+Saturation-only $-$ B0 & mAP50 & +0.32 & [-0.51, +1.16] & 1.67 & 0.237 \\
+CLAHE-only $-$ B0 & mAP50 & -1.95 & [-4.73, +0.83] & -3.02 & 0.094 \\
+CLAHE-only $-$ B0 & mAP50-95 & -3.35 & [-5.44, -1.26] & -6.89 & 0.020 \\
+WB-only $-$ B1 & mAP50 & +0.82 & [-0.89, +2.52] & 2.06 & 0.176 \\
+WB-only $-$ B1 & AP50 holothurian & +0.94 & [+0.75, +1.13] & 20.85 & 0.002 \\
+Fixed gray-world $-$ B0 & mAP50 & +0.11 & [-3.02, +3.24] & 0.15 & 0.897 \\
+Raw+LCA $-$ B0 & mAP50 & +0.39 & [-1.71, +2.49] & 0.80 & 0.508 \\
+Mixed (raw test) $-$ B0 & mAP50 & -0.03 & [-1.65, +1.59] & -0.07 & 0.950 \\
+Mixed (UEP test) $-$ B1 & mAP50 & -0.88 & [-1.66, -0.10] & -4.84 & 0.040 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\caption{B2 $-$ B1 per-class AP50 (nominal and Holm--Bonferroni adjusted over four classes). No class survives Holm correction.}
+\label{tab:s1b}
+\begin{tabular}{lccc}
+\toprule
+Class & $\Delta$ AP50 & nominal $p$ & Holm $p_{\mathrm{adj}}$ \\
+\midrule
+holothurian & +0.60 & 0.024 & 0.096 \\
+echinus & +0.04 & 0.713 & 1.000 \\
+scallop & +1.30 & 0.035 & 0.104 \\
+starfish & +0.07 & 0.590 & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Selection-free check.} DUO provides no validation split; best checkpoints were selected on the labelled test split and reported on it. Using the fixed epoch-150 (last) checkpoint instead gives three-seed means (mAP50 / mAP50-95): B0 0.804/0.604, B1 0.805/0.599, B2 0.811/0.606, B1-wb 0.814/0.607, B1-sat 0.808/0.607, CLAHE-only 0.785/0.570. These differ from the best-checkpoint means by at most 0.003 mAP50 and leave every paired conclusion unchanged (e.g.\ B1$-$B0 at epoch 150: $+0.07$ points, paired $p\approx0.80$). Per-seed best/last values for the new experiments are listed in Table~\ref{tab:s2b}.
+
+\section{Consistency matrix details and new experiments (Sec.~S2)}
+Table~\ref{tab:s2a} lists the two cells added to the main-text Table~2 (previously missing) and their per-seed values. Table~\ref{tab:s2b} lists the per-seed best/last results of the three new experiments (fixed gray-world, raw+LCA, mixed raw/UEP training). The mixed model was trained for 150 epochs with batch 8 and AdamW lr0=0.00125 on a 50/50 mixture by filename MD5 parity (3,345 raw + 3,326 UEP images), with validation on the union of raw and UEP test sets (2,222 images); final metrics are reported separately on raw test and on WB+sat test.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Missing cells of the graded matrix (three seeds).}
+\label{tab:s2a}
+\begin{tabular}{lccc}
+\toprule
+Cell & per-seed mAP50 (0/1/2) & mean $\pm$ sd (mAP50) & mean $\pm$ sd (mAP50-95) \\
+\midrule
+B0 raw-trained on half test & 0.7725, 0.7760, 0.7863 & 0.7783 $\pm$ 0.0072 & 0.5674 $\pm$ 0.0078 \\
+Half-trained on raw test & 0.7890, 0.7914, 0.7794 & 0.7866 $\pm$ 0.0063 & 0.5828 $\pm$ 0.0059 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Per-seed results of the new three-seed experiments (mAP50 / mAP50-95).}
+\label{tab:s2b}
+\begin{tabular}{llcc}
+\toprule
+Experiment & seed & checkpoint(s) & mAP50 / mAP50-95 \\
+\midrule
+gwfix & 0 & best / last: & 0.7979 / 0.5907 / 0.7966 / 0.5901 \\
+gwfix & 1 & best / last: & 0.8176 / 0.6082 / 0.8161 / 0.6065 \\
+gwfix & 2 & best / last: & 0.8051 / 0.5931 / 0.8048 / 0.5911 \\
+rawlca & 0 & best / last: & 0.8158 / 0.6152 / 0.8155 / 0.6148 \\
+rawlca & 1 & best / last: & 0.8080 / 0.6064 / 0.8081 / 0.6062 \\
+rawlca & 2 & best / last: & 0.8053 / 0.6026 / 0.8037 / 0.6026 \\
+mixed & 0 & raw / UEP: & 0.8059 / 0.6024 / 0.8007 / 0.5933 \\
+mixed & 1 & raw / UEP: & 0.8074 / 0.6056 / 0.7981 / 0.5948 \\
+mixed & 2 & raw / UEP: & 0.8033 / 0.6020 / 0.7940 / 0.5910 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{End-to-end latency protocol (Sec.~S3)}
+Measured on one unified hardware configuration: Intel Xeon Gold 6430 (one OpenCV/PyTorch thread) + NVIDIA GeForce RTX 4090, FP16, batch size 1, PyTorch 2.1.2+cu118, ultralytics 8.3.123. Inputs: first 100 DUO test images at native resolution; enhancement applied to the full-resolution image before letterbox/resize to $640\times640$ (the exact training/evaluation order). Values are medians over 100 images; mean end-to-end times are also given to show skew.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Measured end-to-end latency on native-resolution images (median unless noted).}
+\label{tab:s3}
+\begin{tabular}{lccccc}
+\toprule
+Pipeline & preproc.\ (ms) & detect (ms) & total (ms) & FPS (median) & mean total (ms) \\
+\midrule
+Raw input & 0.0 & 6.6 & 6.6 & 150.9 & 6.7 \\
+White balance only & 145.0 & 7.5 & 152.5 & 6.6 & 278.9 \\
+Full UEP (WB+sat) & 171.3 & 7.5 & 178.8 & 5.6 & 323.5 \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+For reference, on pre-resized $640\times640$ frames the operator costs 40.3 ms on an i5-1155G7 (WB-only 24.5 ms; Xeon Gold 6430 WB-only 27.8 ms in an earlier release), and the detector costs 6.1 ms on an RTX 4090. The earlier 22 FPS figure was a component-level projection at $640\times640$ (40 ms operator + 6 ms detector), not a measured end-to-end throughput; resizing before enhancement would change the input distribution and was not the protocol of the paper.
+
+\section{Limitations (full statement) (Sec.~S4)}
+\begin{enumerate}
+\item \textbf{Scope and power.} Main study: one benchmark (DUO), one backbone scale (YOLOv8n), three seeds. Paired tests have $df=2$ and are underpowered; non-significance is not equivalence, and we make no equivalence claim.
+\item \textbf{Model selection.} DUO provides no separate validation split; best checkpoints were selected on the labelled test split and reported on it. Epoch-150 (selection-free) metrics are reported and leave conclusions unchanged.
+\item \textbf{Operator saturation.} The adaptive color-cast gate clamps at its upper bound for 92.0\% of DUO training images; a classic fixed-strength gray-world baseline is statistically indistinguishable from both raw and UEP. Results should not be extrapolated to datasets with weaker color casts, where adaptivity could matter.
+\item \textbf{Stage attribution.} White-balance-only is numerically the strongest variant and slightly higher than full UEP on holothurian; the saturation term has no measurable benefit and is not claimed as a contribution.
+\item \textbf{Mixed training.} Only one balanced 50/50 mixture was trained at the same epoch/batch budget; we do not claim that no mixed-training scheme can work.
+\item \textbf{Mechanism.} Per-class saturation differences are modest and directional; no interventional mechanism test was run.
+\item \textbf{Generality regimes.} Pretrained fine-tuning and RUOD from-scratch are single-seed and directional. Cross-dataset transfer (three seeds, corrected WB+sat RUOD test set) is consistent with the requirement: raw-trained 0.678 to 0.430 under WB+sat; WB+sat-trained 0.541 to 0.696; consistent enhanced transfer 0.696 vs.\ raw-to-raw 0.678 (descriptive, different training regimes), so no cross-domain advantage is claimed. The earlier 0.530 value came from a legacy three-stage prototype and is superseded.
+\item \textbf{Efficiency.} Latency was measured on one server CPU+GPU configuration at native resolution with one preprocessing thread; embedded-hardware latency and multi-threaded/C++/GPU acceleration were not validated. The earlier 22 FPS component projection is superseded by the measured 5.6 FPS.
+\item \textbf{Dataset counts.} DUO per-class instance counts in the manuscript are sums over train and test splits: train (6,671 images) 6,808 / 42,955 / 1,707 / 12,528; test (1,111 images) 1,079 / 7,201 / 217 / 2,020 for holothurian / echinus / scallop / starfish, from the official annotation files.
+\end{enumerate}
+
+\section{RUOD protocol and cross-dataset re-evaluation (Sec.~S5)}
+RUOD contains 9,800 training and 4,200 test images over ten classes. We keep the four classes shared with DUO (holothurian, echinus, scallop, starfish; original category IDs 1--4 mapped to 0--3). All images of both splits are retained; images with no annotation from these four classes are kept as background examples with empty label files. Kept boxes: 23,894 (train) and 10,553 (test), with per-class train/test counts 5,244/2,382 (holothurian), 7,867/3,425 (echinus), 5,038/2,373 (scallop), 5,745/2,373 (starfish). The enhanced RUOD test images were regenerated with the exact two-stage WB+sat operator (\texttt{scripts/uep\_wb\_sat.py}).
+
+\begin{table}[h]
+\centering
+\small
+\caption{RUOD test mAP50 / mAP50-95 (three seeds; mean). Columns: RUOD raw test and RUOD WB+sat test (regenerated with the exact two-stage WB+sat operator).}
+\label{tab:s5}
+\begin{tabular}{lcc}
+\toprule
+Model & RUOD raw test & RUOD WB+sat test \\
+\midrule
+B0 (DUO raw-trained, 3 seeds) & 0.6779 / 0.3589 & 0.4295 / 0.2182 \\
+B1ws (DUO UEP-trained, 3 seeds) & 0.5405 / 0.2670 & 0.6955 / 0.3685 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent With the exact WB+sat operator, DUO-trained raw detectors lose 24.8 mAP50 under inference-only WB+sat on RUOD (0.678 $\to$ 0.430). The WB+sat-trained detector prefers WB+sat RUOD (0.541 $\to$ 0.696). Consistent WB+sat transfer (0.696) is comparable to raw-to-raw (0.678; descriptive) rather than negative; the earlier 0.530 value was produced by a legacy three-stage UEPv1 prototype (extra CLAHE) and is superseded. The RUOD from-scratch results in the main text (0.817 raw, 0.821 consistent UEP, mismatches $-19.6/-23.7$) are single-seed.
+
+\end{document}

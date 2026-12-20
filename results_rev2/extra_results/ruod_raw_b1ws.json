@@ -1,0 +1,22 @@
+{
+ "B1ws_s1": {
+  "mAP50": 0.5187,
+  "mAP50_95": 0.2549,
+  "per_class_AP50": {
+   "holothurian": 0.5092,
+   "echinus": 0.7415,
+   "scallop": 0.3069,
+   "starfish": 0.5171
+  }
+ },
+ "B1ws_s2": {
+  "mAP50": 0.5971,
+  "mAP50_95": 0.2957,
+  "per_class_AP50": {
+   "holothurian": 0.5953,
+   "echinus": 0.7728,
+   "scallop": 0.3577,
+   "starfish": 0.6625
+  }
+ }
+}

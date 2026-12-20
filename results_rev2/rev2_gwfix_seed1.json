@@ -1,0 +1,34 @@
+{
+ "exp": "gwfix",
+ "seed": 1,
+ "run": "rev2_gwfix_seed1",
+ "desc": "fixed gray-world (classic, full strength) 3-seed baseline",
+ "data": "/root/sivp/DUO",
+ "test": {
+  "gwfix_best": {
+   "mAP50": 0.8176,
+   "mAP50_95": 0.6082,
+   "per_class_AP50": {
+    "holothurian": 0.8074,
+    "echinus": 0.9114,
+    "scallop": 0.6451,
+    "starfish": 0.9064
+   }
+  },
+  "gwfix_last": {
+   "mAP50": 0.8161,
+   "mAP50_95": 0.6065,
+   "per_class_AP50": {
+    "holothurian": 0.806,
+    "echinus": 0.9113,
+    "scallop": 0.6419,
+    "starfish": 0.9052
+   }
+  }
+ },
+ "train_curve": {
+  "epochs": 150,
+  "best_mAP50": 0.81765,
+  "last_mAP50": 0.81598
+ }
+}

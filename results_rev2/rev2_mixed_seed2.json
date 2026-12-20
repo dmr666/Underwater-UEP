@@ -1,0 +1,54 @@
+{
+ "exp": "mixed",
+ "seed": 2,
+ "run": "rev2_mixed_seed2",
+ "desc": "mixed raw/UEP training (50/50 by file hash), 3-seed",
+ "data": "/root/sivp/DUO",
+ "test": {
+  "raw_best": {
+   "mAP50": 0.8033,
+   "mAP50_95": 0.602,
+   "per_class_AP50": {
+    "holothurian": 0.7877,
+    "echinus": 0.9178,
+    "scallop": 0.6022,
+    "starfish": 0.9055
+   }
+  },
+  "raw_last": {
+   "mAP50": 0.8031,
+   "mAP50_95": 0.6016,
+   "per_class_AP50": {
+    "holothurian": 0.7898,
+    "echinus": 0.9162,
+    "scallop": 0.6001,
+    "starfish": 0.9063
+   }
+  },
+  "uep_best": {
+   "mAP50": 0.794,
+   "mAP50_95": 0.591,
+   "per_class_AP50": {
+    "holothurian": 0.7886,
+    "echinus": 0.9142,
+    "scallop": 0.5743,
+    "starfish": 0.8989
+   }
+  },
+  "uep_last": {
+   "mAP50": 0.7931,
+   "mAP50_95": 0.5901,
+   "per_class_AP50": {
+    "holothurian": 0.7905,
+    "echinus": 0.9138,
+    "scallop": 0.5718,
+    "starfish": 0.8963
+   }
+  }
+ },
+ "train_curve": {
+  "epochs": 150,
+  "best_mAP50": 0.7982,
+  "last_mAP50": 0.79773
+ }
+}

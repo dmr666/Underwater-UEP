@@ -1,0 +1,62 @@
+{
+ "B0_v2": {
+  "mAP50": 0.4439,
+  "mAP50_95": 0.2279,
+  "per_class_AP50": {
+   "holothurian": 0.3086,
+   "echinus": 0.6886,
+   "scallop": 0.0913,
+   "starfish": 0.687
+  }
+ },
+ "B0_s1": {
+  "mAP50": 0.4098,
+  "mAP50_95": 0.2065,
+  "per_class_AP50": {
+   "holothurian": 0.2668,
+   "echinus": 0.613,
+   "scallop": 0.0955,
+   "starfish": 0.6638
+  }
+ },
+ "B0_s2": {
+  "mAP50": 0.4349,
+  "mAP50_95": 0.2201,
+  "per_class_AP50": {
+   "holothurian": 0.2974,
+   "echinus": 0.6762,
+   "scallop": 0.0983,
+   "starfish": 0.6676
+  }
+ },
+ "B1ws": {
+  "mAP50": 0.6975,
+  "mAP50_95": 0.3702,
+  "per_class_AP50": {
+   "holothurian": 0.6861,
+   "echinus": 0.8151,
+   "scallop": 0.4682,
+   "starfish": 0.8205
+  }
+ },
+ "B1ws_s1": {
+  "mAP50": 0.6884,
+  "mAP50_95": 0.3646,
+  "per_class_AP50": {
+   "holothurian": 0.6662,
+   "echinus": 0.8188,
+   "scallop": 0.4555,
+   "starfish": 0.813
+  }
+ },
+ "B1ws_s2": {
+  "mAP50": 0.7006,
+  "mAP50_95": 0.3708,
+  "per_class_AP50": {
+   "holothurian": 0.6722,
+   "echinus": 0.8208,
+   "scallop": 0.4861,
+   "starfish": 0.8235
+  }
+ }
+}
