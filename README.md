@@ -51,6 +51,7 @@ submission_revision_20261220/  revised manuscript (10-page SIVP LaTeX+PDF), Supp
 docs/                        design notes (Chinese)
 scripts/                     UEP implementation, multi-seed evaluation, COCO conversion, AP-by-size
 results/                     per-seed / per-class evaluation outputs (the numbers behind the paper)
+results_per_seed/results_dump/ per-seed, per-class JSON results for the main configurations
 runs/                        per-run training records (args.yaml, results.csv) + best.pt checkpoints
 runs/manifest.csv            run -> configuration mapping
 CHECKPOINT_NOTES.md          what each checkpoint is
@@ -110,8 +111,8 @@ python scripts/degradation_eval.py     # colour-cast bands vs. accuracy
   early phase of the work is public at <https://github.com/xiaoDetection/RUOD>.
 - `runs/*/weights/best.pt` are the YOLOv8n checkpoints of the reported configurations (seed 0, 150 epochs,
   from scratch); the exact hyper-parameters of each run are stored in the adjacent `args.yaml`, and
-  `runs/manifest.csv` maps run → configuration. Weights of the additional multi-seed runs are available
-  from the author on request.
+  `runs/manifest.csv` maps run → configuration. Weights of all main and additional multi-seed runs are included
+  (`runs/*/weights/best.pt` and `runs_rev2/rev2_*/weights/best.pt`).
 
 ## Citation
 

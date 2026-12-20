@@ -8,7 +8,7 @@
 
 **Author:** Lihua Dai
 
-**Date:** 20 December 2026
+**Date:** 21 December 2026
 
 Dear Editor and Reviewer,
 
@@ -22,7 +22,7 @@ The revision adds three new three-seed experiments (fixed-strength gray-world ba
 
 > The scientific novelty is limited. The adverse effects of enhancement-induced distribution shift have already been investigated in underwater object detection. The authors should distinguish their contribution from recent enhancement–detection studies and clarify what new insight is established beyond conventional distribution-shift observations.
 
-**Response.** We agree and have rewritten Section 1 and the contribution list. We no longer present the existence of distribution shift as a new observation. The related-work/novelty paragraph now explicitly distinguishes our work from joint enhancement–detection networks (Ref. [6]) and hybrid handcrafted–learned pipelines (Ref. [16]), and we added four recent references (Refs. [17]–[20]: Wang et al. 2024; UnitModule 2024; Shape-Guided Detection 2024; RCAR 2024) with a one-sentence contrast each: they optimise the enhancement itself, whereas our zero-parameter operator is deliberately simple so accuracy changes can be attributed to the training/test protocol rather than to a new network.
+**Response.** We agree and have rewritten Section 1 and the contribution list. We no longer present the existence of distribution shift as a new observation. The related-work/novelty paragraph now explicitly distinguishes our work from joint enhancement–detection networks (Ref. [6]) and hybrid handcrafted–learned pipelines (Ref. [11]), and we added four recent references (Refs. [12]–[15]: Wang et al. 2024; UnitModule 2024; Shape-Guided Detection 2024; RCAR 2024) with a one-sentence contrast each: they optimise the enhancement itself, whereas our zero-parameter operator is deliberately simple so accuracy changes can be attributed to the training/test protocol rather than to a new network.
 
 The contribution is now stated as (i) a controlled, seed-matched quantification of the cost of each train/test mismatch (including the two previously missing cells and mixed-domain training), (ii) an explicit null result for adaptivity on DUO: the gate saturates for 92% of training images, UEP matches raw within noise, and a classic fixed-strength gray-world baseline is statistically indistinguishable, and (iii) a 309-parameter attention control run on both raw and enhanced inputs. The Abstract, Introduction and Conclusion were moderated accordingly (`statistically unchanged`, `non-significant`, `no equivalence is claimed`).
 
