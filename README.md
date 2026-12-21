@@ -17,10 +17,10 @@ inference time. This repository supports a controlled test of that practice on t
 detection benchmark, using **from-scratch YOLOv8n** training, a pinned optimizer and **three seeds**:
 
 - **UEP** (zero-trainable-parameter, driven by per-image colour-cast and saturation statistics) leaves
-  overall mAP50 statistically unchanged (**0.806 vs. 0.806**; paired 95% CI −1.0 to +1.2 points, p = 0.84)
+  overall mAP50 with no statistically detectable change (**0.806 vs. 0.806**; paired 95% CI −1.0 to +1.2 points, p = 0.84)
   and its nominal **+1.7 AP50** *holothurian* increase is **not significant** (paired p = 0.15, 95% CI
   −1.5 to +4.8); no equivalence is claimed. On DUO the adaptive gate saturates for **92%** of training
-  images, and a classic fixed-strength gray-world baseline is indistinguishable (**0.807 ± 0.010**;
+  images, and a classic fixed-strength gray-world baseline does not differ significantly (**0.807 ± 0.010**;
   paired p = 0.90), so adaptivity is not supported as a source of gain on DUO.
 - **Large losses occur when the test-time processing is absent from training** (the paper's central
   result): applying UEP **only at test time** drops mAP50 to **0.510 (−29.6 points)**, and training under
@@ -202,7 +202,7 @@ against a within-cell sd of <=0.006. The complementary cell (full-train/half-tes
 re-evaluating the existing full-strength weights on the half-strength test set (0.7421/0.7436/0.7633,
 **0.750 ± 0.012**), so every cell of the consistency table is now three-seed.
 *Honest consequence:* with three seeds, the consistent half-strength setting (0.814 ± 0.006) and
-white-balance-only enhancement (0.815 ± 0.006) are statistically indistinguishable — the paper now
+white-balance-only enhancement (0.815 ± 0.006) do not differ significantly — the paper now
 says so, which strengthens (rather than weakens) its claim that the gain comes from consistency
 rather than from enhancement strength.
 
