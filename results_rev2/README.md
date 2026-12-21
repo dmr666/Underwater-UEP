@@ -20,7 +20,7 @@ Checkpoints and configs are in `../runs_rev2/`.
 - `missing_cells.json` — two previously missing cells of the graded matrix, evaluated with the exact
   half-strength WB+sat operator: B0 on half test (3 seeds), G_train50 on raw test (3 seeds).
 - `timing_e2e.json` — end-to-end latency on unified hardware (Xeon Gold 6430 single thread + RTX 4090,
-  FP16, batch 1, 100 native-resolution DUO test images): raw, white-balance-only, full UEP.
+  FP32 (predict() without half=True), batch 1, 100 native-resolution DUO test images): raw, white-balance-only, full UEP.
 - `ruod_raw_b1ws.json`, `ruod_wbsat.json` — DUO-trained B0 and B1ws models evaluated on RUOD raw and
   WB+sat test images (regenerated with `scripts/uep_wb_sat.py`).
 

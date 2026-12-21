@@ -28,11 +28,11 @@ The contribution is now stated as (i) a controlled, seed-matched quantification 
 
 ### Reviewer 1, Comment 2 — Fixed-strength gray-world baseline
 
-> Table 1 does not establish an advantage for the complete UEP operator. White balance alone achieves 81.5% mAP50, compared with 80.6% for full UEP. Furthermore, the adaptive white-balance strength reaches its upper bound for 9.2% of training images. A conventional fixed-strength gray-world baseline is needed to establish the benefit of the proposed adaptive formulation.
+> Table 1 does not establish an advantage for the complete UEP operator. White balance alone achieves 81.5% mAP50, compared with 80.6% for full UEP. Furthermore, the adaptive white-balance strength reaches its upper bound for 92% of training images. A conventional fixed-strength gray-world baseline is needed to establish the benefit of the proposed adaptive formulation.
 
 **Response.** We ran the requested conventional baseline: classic fixed-strength gray-world white balance (gains = mean_gray/mean_ch, no adaptive clamp, no saturation), three seeds, identical schedule. It reaches **0.8069 ± 0.0100 mAP50** (0.5973 ± 0.0095 mAP50-95), statistically indistinguishable from raw (0.8058 ± 0.0045; paired +0.11 points, 95% CI −3.02 to +3.24, p = 0.90) and from UEP (0.8064 ± 0.0022; paired p = 0.95).
 
-We therefore **withdraw any claim that the adaptive formulation provides a benefit**. We note that the reviewer's figure (9.2%) differs from our measurement: in our data 92.0% of training images reach the upper bound (only 8.0% retain any adaptivity, mean α = 0.983; `duo_stats.json`), which is the same saturation effect the reviewer highlights. The text now states that, because the gate saturates for 92.0% of DUO training images, UEP behaves as a bounded fixed-strength gray-world stage on DUO. We also report honestly that WB-only (0.8146 ± 0.0056) is numerically the strongest single-stage variant, is not distinguishable from UEP overall (+0.82 points, p = 0.18), and is slightly higher than UEP on holothurian (+0.94 points, p = 0.002); we no longer claim that the saturation term is beneficial. New Table 1 row 2; Section 4.3; Abstract, Introduction, Section 4.4 and Conclusion revised.
+We therefore **withdraw any claim that the adaptive formulation provides a benefit**. Our own measurement confirms this: 92.0% of training images reach the upper bound (only 8.0% retain any adaptivity, mean α = 0.983; `duo_stats.json`), which is the same saturation effect the reviewer highlights. The text now states that, because the gate saturates for 92.0% of DUO training images, UEP behaves as a bounded fixed-strength gray-world stage on DUO. We also report honestly that WB-only (0.8146 ± 0.0056) is numerically the strongest single-stage variant, is not distinguishable from UEP overall (+0.82 points, p = 0.18), and is slightly higher than UEP on holothurian (+0.94 points, p = 0.002); we no longer claim that the saturation term is beneficial. New Table 1 row 2; Section 4.3; Abstract, Introduction, Section 4.4 and Conclusion revised.
 
 ### Reviewer 1, Comment 3 — Statistical inference
 
@@ -69,7 +69,7 @@ The RUOD protocol is now specified: 9,800 training and 4,200 test images over te
 
 > The computational advantage is not sufficiently established. Although UEP introduces no trainable parameters, its CPU preprocessing accounts for approximately 87% of the estimated combined processing time. The reported 22 FPS is calculated from component timings rather than directly measured end-to-end throughput. Please report complete pipeline latency under a unified hardware configuration and include the white-balance-only variant.
 
-**Response.** We measured the complete pipeline end to end on one unified hardware configuration (Intel Xeon Gold 6430 with one OpenCV/PyTorch thread, NVIDIA RTX 4090, FP16, batch size 1), on 100 native-resolution DUO test images, applying enhancement before letterbox/resize to 640 × 640 exactly as in training and evaluation (median per image):
+**Response.** We measured the complete pipeline end to end on one unified hardware configuration (Intel Xeon Gold 6430 with one OpenCV/PyTorch thread, NVIDIA RTX 4090, FP32, batch size 1), on 100 native-resolution DUO test images, applying enhancement before letterbox/resize to 640 × 640 exactly as in training and evaluation (median per image):
 
 | Pipeline (native-resolution input) | Preprocessing | Detection | End-to-end | Throughput |
 |---|---|---|---|---|
@@ -77,7 +77,7 @@ The RUOD protocol is now specified: 9,800 training and 4,200 test images over te
 | White-balance-only | 145.0 ms | 7.5 ms | 152.5 ms | 6.6 FPS |
 | Full UEP (WB+sat) | 171.3 ms | 7.5 ms | 178.8 ms | 5.6 FPS |
 
-CPU preprocessing is about **96%** of the measured end-to-end latency. The earlier 22 FPS figure was a component-level projection at 640 × 640 (40 ms operator + 6 ms detector), not an end-to-end measurement at native resolution; we have replaced it in the Abstract, Section 4.5 and Conclusion with the measured 5.6 FPS (white-balance-only 6.6 FPS) and state that multi-threading/C++/GPU preprocessing and embedded-hardware latency remain future work. Timing script, raw measurements and protocol are released (`scripts/timing_e2e.py`, `results_rev2/extra_results/timing_e2e.json`; SM Sec. S3).
+CPU preprocessing is about **96%** of the measured end-to-end latency. The earlier 22 FPS figure was a component-level projection at 640 × 640 (40 ms operator + 6 ms detector), not an end-to-end measurement at native resolution; we have replaced it in the Abstract, Section 4.5 and Conclusion with the measured 5.6 FPS (white-balance-only 6.6 FPS) and state that multi-threading/C++/GPU preprocessing and embedded-hardware latency remain future work. Timing script, raw measurements and protocol are released (`scripts/rev2/rev2_extra.py`, mode `timing`; results in `results_rev2/extra_results/timing_e2e.json`; SM Sec. S3).
 
 ### Reviewer 1, Comment 7 — Attention control on raw inputs
 
@@ -102,7 +102,7 @@ CPU preprocessing is about **96%** of the measured end-to-end latency. The earli
 - dataset manifests: `manifests/duo_train_manifest.csv`, `duo_test_manifest.csv`, `ruod_train_manifest.csv`, `ruod_test_manifest.csv`;
 - training configurations and logs for every run: `runs/*/args.yaml`, `runs/*/results.csv`, `runs_rev2/` (new runs), `results_rev2/`;
 - statistical scripts and summaries: `scripts/stats_paired.py`, `results_rev2/stats_summary.json`;
-- timing measurements and script: `scripts/timing_e2e.py`, `results_rev2/extra_results/timing_e2e.json`;
+- timing measurements and script: `scripts/rev2/rev2_extra.py` (`python scripts/rev2/rev2_extra.py timing`), `results_rev2/extra_results/timing_e2e.json`;
 - trained checkpoints and the Supplementary Material PDF (`docs/` / tag).
 
 The Data availability statement was updated accordingly.

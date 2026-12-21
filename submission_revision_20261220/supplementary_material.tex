@@ -113,7 +113,7 @@ mixed & 2 & raw / UEP: & 0.8033 / 0.6020 / 0.7940 / 0.5910 \\
 \end{table}
 
 \section{End-to-end latency protocol (Sec.~S3)}
-Measured on one unified hardware configuration: Intel Xeon Gold 6430 (one OpenCV/PyTorch thread) + NVIDIA GeForce RTX 4090, FP16, batch size 1, PyTorch 2.1.2+cu118, ultralytics 8.3.123. Inputs: first 100 DUO test images at native resolution; enhancement applied to the full-resolution image before letterbox/resize to $640\times640$ (the exact training/evaluation order). Values are medians over 100 images; mean end-to-end times are also given to show skew.
+Measured on one unified hardware configuration: Intel Xeon Gold 6430 (one OpenCV/PyTorch thread) + NVIDIA GeForce RTX 4090, FP32, batch size 1, PyTorch 2.1.2+cu118, ultralytics 8.3.123. Inputs: first 100 DUO test images at native resolution; enhancement applied to the full-resolution image before letterbox/resize to $640\times640$ (the exact training/evaluation order). Values are medians over 100 images; mean end-to-end times are also given to show skew. Timing starts from the decoded BGR image and excludes disk I/O.
 
 \begin{table}[h]
 \centering

@@ -4,7 +4,8 @@
  "cv_threads": 1,
  "torch_threads": 1,
  "gpu": "NVIDIA GeForce RTX 4090",
- "dtype": "fp16",
+ "half": false,
+ "dtype": "fp32",
  "results": {
   "raw": {
    "pre_ms_median": 0.0,

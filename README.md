@@ -248,7 +248,7 @@ over seed-matched runs (df=2) with 95% CIs. Key: B1−B0 mAP50 +0.06 pts (CI −
 holothurian +1.67 pts (CI −1.48..+4.82, p=0.15), B2−B1 +0.50 pts (p=0.053; per-class Holm p_adj 0.096/0.104, none survive).
 
 **End-to-end timing (unified hardware).** `scripts/rev2/rev2_extra.py timing` → `results_rev2/extra_results/timing_e2e.json`
-on native-resolution DUO test images, Xeon Gold 6430 (1 thread) + RTX 4090, FP16, batch 1, median of 100:
+on native-resolution DUO test images, Xeon Gold 6430 (1 thread) + RTX 4090, FP32 (predict() without half=True), batch 1, median of 100:
 raw 6.6 ms (150.9 FPS), WB-only 152.5 ms (6.6 FPS), UEP 178.8 ms (5.6 FPS).
 
 **RUOD operator correction (important).** The earlier RUOD enhanced test set had been generated with the legacy

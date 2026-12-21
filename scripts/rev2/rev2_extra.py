@@ -115,7 +115,7 @@ def cmd_timing(n_images=100):
         "uep": (lambda im: uep(im), WTS / "B1_v2.pt"),
     }
     res = {"host": os.uname().nodename, "n_images": len(files), "cv_threads": 1, "torch_threads": 1,
-           "gpu": torch.cuda.get_device_name(0), "dtype": "fp16" if torch.cuda.is_available() else "fp32",
+           "gpu": torch.cuda.get_device_name(0), "half": False, "dtype": "fp32",  # predict() is called without half=True
            "results": {}}
     for name, (pre_fn, w) in variants.items():
         model = YOLO(str(w))
